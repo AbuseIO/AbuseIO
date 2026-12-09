@@ -26,7 +26,10 @@ class ApiDomainCheckerController extends Controller
             'url' => 'required|string|max:2048|url',
         ]);
         $input = $request->input('url');
-
+        if ($validator->fails() || preg_match('/[\x00-\x20\x7f]/', $input)) {
+            return $this->fail('invalid url');
+        }
+        
         if (!is_string($input) || $input === '') {
             return $this->fail('no url given');
         }
