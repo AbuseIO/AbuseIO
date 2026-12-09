@@ -2,6 +2,7 @@
 
 namespace AbuseIO\Console\Commands\Role;
 
+use AbuseIO\Console\Commands\ExitCodeHooks;
 use AbuseIO\Console\Commands\ShowHelpWhenRunTimeExceptionOccurs;
 use AbuseIO\Models\Role;
 use AbuseIO\Models\RoleUser;
@@ -15,6 +16,7 @@ use Validator;
 class AssignCommand extends Command
 {
     use ShowHelpWhenRunTimeExceptionOccurs;
+    use ExitCodeHooks;
 
     /**
      * The console command name.
@@ -44,16 +46,14 @@ class AssignCommand extends Command
     /**
      * Execute the console command.
      *
-     * @return bool
+     * @return int
      */
-    public function handle()
+    public function handle(): int
     {
         if (empty($this->option('role')) &&
             empty($this->option('user'))
         ) {
             throw new \RuntimeException('Missing options for role and/or user(e-mail) to select');
-
-            return false;
         }
 
         /*
@@ -74,7 +74,7 @@ class AssignCommand extends Command
             if (!is_object($role)) {
                 $this->error('Unable to find role with this criteria');
 
-                return false;
+                return $this->getNotFoundExitCode();
             }
         }
 
@@ -90,7 +90,7 @@ class AssignCommand extends Command
             if (!is_object($user)) {
                 $this->error('Unable to find user with this criteria');
 
-                return false;
+                return $this->getNotFoundExitCode();
             }
         }
 
@@ -106,17 +106,17 @@ class AssignCommand extends Command
 
             $this->error('Failed to create the permission due to validation warnings');
 
-            return false;
+            return $this->getValidationFailedExitCode();
         }
 
         if (!$RoleUser->save()) {
             $this->error('Failed to save the permission into the database');
 
-            return false;
+            return $this->getSaveFailedExitCode();
         }
 
         $this->info("The role {$role->name} has been granted to user {$user->email}");
 
-        return true;
+        return $this->getSuccessExitCode();
     }
 }

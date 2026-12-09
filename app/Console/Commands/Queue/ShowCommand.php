@@ -2,6 +2,7 @@
 
 namespace AbuseIO\Console\Commands\Queue;
 
+use AbuseIO\Console\Commands\ExitCodeHooks;
 use AbuseIO\Console\Commands\ShowHelpWhenRunTimeExceptionOccurs;
 use AbuseIO\Models\Job;
 use Illuminate\Console\Command;
@@ -12,6 +13,7 @@ use Illuminate\Console\Command;
 class ShowCommand extends Command
 {
     use ShowHelpWhenRunTimeExceptionOccurs;
+    use ExitCodeHooks;
 
     /**
      * The console command name.
@@ -37,9 +39,9 @@ class ShowCommand extends Command
     private $headers = ['Id', 'Queue', 'Method', 'Attempts', 'Created at'];
 
     /**
-     * @return bool
+     * @return int
      */
-    public function handle()
+    public function handle(): int
     {
         $jobs = $this->findWithCondition($this->argument('queue'));
 
@@ -48,7 +50,7 @@ class ShowCommand extends Command
                 'No matching queue was found.'
             );
 
-            return false;
+            return $this->getNotFoundExitCode();
         }
 
         $this->table(
@@ -56,7 +58,7 @@ class ShowCommand extends Command
             $this->transformListToTableBody($jobs)
         );
 
-        return true;
+        return $this->getSuccessExitCode();
     }
 
     /**

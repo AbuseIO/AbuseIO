@@ -2,16 +2,13 @@
 
 namespace tests\Helpers;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use tests\TestCase;
 
 class getDomainTest extends TestCase
 {
-    /**
-     * @test
-     *
-     * @dataProvider getSet
-     */
-    public function it_should_test_getDomain($domain, $expectedResult)
+    #[DataProvider('getSet')]
+    public function testGetDomain($domain, $expectedResult)
     {
         $this->assertEquals($expectedResult, getDomain($domain));
     }

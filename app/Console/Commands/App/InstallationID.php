@@ -2,14 +2,16 @@
 
 namespace AbuseIO\Console\Commands\App;
 
+use AbuseIO\Console\Commands\ExitCodeHooks;
 use Illuminate\Console\Command;
-use Uuid;
+use Illuminate\Support\Str;
 
 /**
  * Class InstallationID.
  */
 class InstallationID extends Command
 {
+    use ExitCodeHooks;
     /**
      * The console command name.
      *
@@ -32,12 +34,12 @@ class InstallationID extends Command
      *
      * @return bool
      */
-    public function dispatch()
+    public function handle(): int
     {
         if ($this->option('show')) {
             $this->line('<comment>'.$this->laravel['config']['app.id'].'</comment>');
 
-            return true;
+            return $this->getSuccessExitCode();
         }
 
         if ($this->laravel['config']['app.id'] != 'DEFAULT' &&
@@ -45,7 +47,7 @@ class InstallationID extends Command
         ) {
             $this->info('You already have an installation ID. Not changing the ID unless --force is used');
 
-            return false;
+            return $this->getInvalidOptionExitCode();
         }
 
         if ($this->laravel['config']['app.id'] != 'DEFAULT' &&
@@ -60,11 +62,11 @@ class InstallationID extends Command
             );
 
             if (!$this->confirm('Do you wish to continue? [y|N]')) {
-                return false;
+                return $this->getInvalidOptionExitCode();
             }
         }
 
-        $id = Uuid::generate(4);
+        $id = Str::uuid()->toString();
 
         $path = base_path('.env');
 
@@ -82,19 +84,19 @@ class InstallationID extends Command
         } else {
             $this->error('Unable to set Application key becayse the .env file is not present');
 
-            return false;
+            return $this->getSaveFailedExitCode();
         }
 
         if ($replaces === 0) {
             $this->error('Unable to set Application key into the .env file, because the variable is not configured');
 
-            return false;
+            return $this->getSaveFailedExitCode();
         }
 
         $this->laravel['config']['app.id'] = $id;
 
         $this->info("Application ID [$id] set successfully.");
 
-        return true;
+        return $this->getSuccessExitCode();
     }
 }

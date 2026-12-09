@@ -15,7 +15,8 @@ class Kernel extends HttpKernel
      * @var array
      */
     protected $middleware = [
-        \Illuminate\Foundation\Http\Middleware\CheckForMaintenanceMode::class,
+        // Modern maintenance middleware (Laravel 8+)
+        \AbuseIO\Http\Middleware\PreventRequestsDuringMaintenance::class,
         // -added to make ModelRouteBinding work;
     ];
 
@@ -37,7 +38,8 @@ class Kernel extends HttpKernel
 
         ],
         'api' => [
-            'throttle:60,1',
+            // Use named rate limiter defined in RouteServiceProvider
+            'throttle:api',
             'bindings',
         ],
         'install' => [
@@ -50,7 +52,7 @@ class Kernel extends HttpKernel
      *
      * @var array
      */
-    protected $routeMiddleware = [
+    protected $middlewareAliases = [
         'auth'                => \AbuseIO\Http\Middleware\Authenticate::class,
         'auth.basic'          => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'bindings'            => \Illuminate\Routing\Middleware\SubstituteBindings::class, //-- was added laravel 5.3
@@ -61,6 +63,27 @@ class Kernel extends HttpKernel
         'checkaccount'        => \AbuseIO\Http\Middleware\CheckAccount::class,
         'checksystemaccount'  => \AbuseIO\Http\Middleware\CheckSystemAccount::class,
         'apienabled'          => \AbuseIO\Http\Middleware\ApiEnabled::class,
+        'api.enabled'         => \AbuseIO\Http\Middleware\ApiEnabled::class,
+        'api.token'           => \AbuseIO\Http\Middleware\CheckApiToken::class,
+        'checkapitoken'       => \AbuseIO\Http\Middleware\CheckApiToken::class,
+        'apiaccountavailable' => \AbuseIO\Http\Middleware\ApiAccountAvailable::class,
+        'apisystemaccount'    => \AbuseIO\Http\Middleware\ApiSystemAccount::class,
+        'appendnotesubmitter' => \AbuseIO\Http\Middleware\AppendNoteSubmitter::class,
+    ];
+
+    // Laravel <9 expects aliases under $routeMiddleware; add for compatibility
+    protected $routeMiddleware = [
+        'auth'                => \AbuseIO\Http\Middleware\Authenticate::class,
+        'auth.basic'          => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
+        'bindings'            => \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        'guest'               => \AbuseIO\Http\Middleware\RedirectIfAuthenticated::class,
+        'permission'          => \AbuseIO\Http\Middleware\CheckPermission::class,
+        'ash.token'           => \AbuseIO\Http\Middleware\CheckAshToken::class,
+        'checkaccount'        => \AbuseIO\Http\Middleware\CheckAccount::class,
+        'checksystemaccount'  => \AbuseIO\Http\Middleware\CheckSystemAccount::class,
+        'apienabled'          => \AbuseIO\Http\Middleware\ApiEnabled::class,
+        'api.enabled'         => \AbuseIO\Http\Middleware\ApiEnabled::class,
+        'api.token'           => \AbuseIO\Http\Middleware\CheckApiToken::class,
         'checkapitoken'       => \AbuseIO\Http\Middleware\CheckApiToken::class,
         'apiaccountavailable' => \AbuseIO\Http\Middleware\ApiAccountAvailable::class,
         'apisystemaccount'    => \AbuseIO\Http\Middleware\ApiSystemAccount::class,

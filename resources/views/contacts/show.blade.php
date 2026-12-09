@@ -1,14 +1,16 @@
 @extends('app')
 
 @section('content')
-<h1 class="page-header">{{ $contact->name }}</h1>
+<h1 class="page-header">{{ isset($contact) ? $contact->name : '' }}</h1>
 <div class="row">
-    <div class="col-sm-offset-9 col-sm-3 text-right">
-        {!! Form::open(['name' => 'delContact', 'class' => 'form-inline', 'method' => 'DELETE', 'route' => ['admin.contacts.destroy', $contact->id]]) !!}
-        {!! link_to_route('admin.contacts.edit', trans('misc.button.edit'), $contact->id, ['class' => 'btn btn-info']) !!}
-        {!! Form::button(trans('misc.button.anonymize'), ['name' => 'anonBtn', 'class' => 'btn btn-warning']) !!}
-        {!! Form::button(trans('misc.button.delete'), ['name' => 'delBtn', 'class' => 'btn btn-danger']) !!}
-        {!! Form::close() !!}
+    <div class="offset-sm-9 col-sm-3 text-end">
+        <form name="delContact" class="form-inline" method="POST" action="{{ url('admin/contacts/' . $contact->id) }}">
+            {{ csrf_field() }}
+            {{ method_field('DELETE') }}
+            <a href="{{ url('admin/contacts/' . $contact->id . '/edit') }}" class="btn btn-info">{{ trans('misc.button.edit') }}</a>
+            <button type="button" name="anonBtn" class="btn btn-warning">{{ trans('misc.button.anonymize') }}</button>
+            <button type="button" name="delBtn" class="btn btn-danger">{{ trans('misc.button.delete') }}</button>
+        </form>
     </div>
 </div>
 <dl class="dl-horizontal">
@@ -16,7 +18,7 @@
     <dd>{{ $contact->id }}</dd>
 
     <dt>{{ trans_choice('misc.accounts', 1) }}</dt>
-    <dd>{{ $contact->account->name }}</dd>
+    <dd>{{ ($contact && $contact->account) ? $contact->account->name : '' }}</dd>
 
     <dt>{{ trans('contacts.reference') }}</dt>
     <dd>{{ $contact->reference }}</dd>
@@ -25,10 +27,10 @@
     <dd>{{ $contact->name }}</dd>
 
     <dt>{{ trans('misc.email') }}</dt>
-    <dd>{{ $contact->email }}</dd>
+    <dd>{{ $contact->email ?: trans('misc.notavailable') }}</dd>
 
     <dt>{{ trans('contacts.api_host') }}</dt>
-    <dd>{{ $contact->api_host }}</dd>
+    <dd>{{ $contact->api_host ?: trans('misc.notavailable') }}</dd>
 
     <dt>{{ trans('contacts.notification') }}</dt>
     <dd>
@@ -44,8 +46,8 @@
 </dl>
 
 @if ( $contact->netblocks->count() )
-<div class="panel panel-info">
-    <div class="panel-heading"><h3 class="panel-title">{{ trans('contacts.linked_netblocks') }}</h3></div>
+<div class="card border-info">
+    <div class="card-header bg-info text-white"><h3 class="card-title">{{ trans('contacts.linked_netblocks') }}</h3></div>
     <table class="table table-striped info">
         <thead>
             <tr>
@@ -66,8 +68,8 @@
 @endif
 
 @if ( $contact->domains->count() )
-<div class="panel panel-info">
-    <div class="panel-heading"><h3 class="panel-title">{{ trans('contacts.linked_domains') }}</h3></div>
+<div class="card border-info">
+    <div class="card-header bg-info text-white"><h3 class="card-title">{{ trans('contacts.linked_domains') }}</h3></div>
     <table class="table table-striped info">
         <thead>
             <tr>
@@ -85,23 +87,24 @@
 </div>
 @endif
 
-{!! Form::open(['name' => 'anonContact', 'class' => 'form-inline', 'method' => 'POST', 'route' => ['admin.gdpr.anonymize', $contact->id]]) !!}
-{!! Form::hidden('anonymize', 1);!!}
-{!! Form::close() !!}
+<form name="anonContact" class="form-inline" method="POST" action="{{ route('admin.gdpr.anonymize', ['contacts' => $contact->id]) }}">
+    {{ csrf_field() }}
+    <input type="hidden" name="anonymize" value="1">
+</form>
 
 <!-- Confirm Modal -->
 <div class="modal fade" id="confirm" tabindex="-1" role="dialog" aria-labelledby="confirmLabel">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                 <h4 class="modal-title" id="confirmLabel">Please confirm</h4>
             </div>
             <div class="modal-body">
                 Are you sure you want to continue with this action?
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default" data-dismiss="modal">No</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
                 <button type="button" class="btn btn-danger" id="confirmed">Yes</button>
             </div>
         </div>
@@ -114,23 +117,23 @@
     $('button[name="delBtn"]').on('click', function(e) {
         var $form = $(this).closest('form');
         e.preventDefault();
-        $('#confirm').modal({
-            backdrop: 'static',
-            keyboard: false
-        }).one('click', '#confirmed', function(e) {
+        var modalEl = document.getElementById('confirm');
+        var modal = new bootstrap.Modal(modalEl, { backdrop: 'static', keyboard: false });
+        $(modalEl).one('click', '#confirmed', function() {
             $form.trigger('submit');
         });
+        modal.show();
     });
 
     $('button[name="anonBtn"]').on('click', function(e) {
         var $form = $('form[name="anonContact"]');
         e.preventDefault();
-        $('#confirm').modal({
-            backdrop: 'static',
-            keyboard: false
-        }).one('click', '#confirmed', function(e) {
+        var modalEl = document.getElementById('confirm');
+        var modal = new bootstrap.Modal(modalEl, { backdrop: 'static', keyboard: false });
+        $(modalEl).one('click', '#confirmed', function() {
             $form.trigger('submit');
         });
+        modal.show();
     });
 </script>
 @endsection

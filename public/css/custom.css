@@ -44,7 +44,7 @@ div .media-body h2 {
 
 /* Show Note options when hovering a note */
 .ticket-hover-group:hover .ticket-hover-toggle {
-    visibility: visible;
+    visibility: visible !important;
     z-index: 11;
     position: relative;
 }
@@ -93,4 +93,29 @@ pre.prettyprint {
     border: 1px solid #ccc;
     margin-bottom: 0;
     padding: 9.5px;
+}
+
+/* Padding for fluid main container to add left/right whitespace */
+.app-container {
+    padding-left: 40px;
+    padding-right: 40px;
+}
+
+/* Restore Bootstrap 3-like horizontal definition lists */
+@media (min-width: 768px) {
+    .dl-horizontal dt {
+        float: left;
+        width: 220px;
+        text-align: right;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding-top: 0px;
+        margin-bottom: 0px;
+    }
+    .dl-horizontal dd {
+        margin-left: 240px;
+        padding-top: 0px;
+        margin-bottom: 0px;
+    }
 }

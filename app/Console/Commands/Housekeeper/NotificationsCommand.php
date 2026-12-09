@@ -2,6 +2,7 @@
 
 namespace AbuseIO\Console\Commands\Housekeeper;
 
+use AbuseIO\Console\Commands\ExitCodeHooks;
 use AbuseIO\Jobs\Notification;
 use Illuminate\Console\Command;
 
@@ -10,6 +11,7 @@ use Illuminate\Console\Command;
  */
 class NotificationsCommand extends Command
 {
+    use ExitCodeHooks;
     /**
      * The console command name.
      *
@@ -77,9 +79,9 @@ class NotificationsCommand extends Command
     /**
      * Execute the console command.
      *
-     * @return bool
+     * @return int
      */
-    public function handle()
+    public function handle(): int
     {
         if (empty($this->option('list')) &&
             empty($this->option('send'))
@@ -87,7 +89,7 @@ class NotificationsCommand extends Command
         ) {
             $this->error('Invalid or incomplete option(s) used, try --help');
 
-            return false;
+            return $this->getInvalidOptionExitCode();
         }
 
         $notification = new Notification();
@@ -109,12 +111,12 @@ class NotificationsCommand extends Command
 
         if (!empty($this->option('list')) && $this->option('list') === true) {
             if (empty($notifications)) {
-                return true;
+                return $this->getSuccessExitCode();
             }
             if (!is_array($notifications)) {
                 $this->error('Error(s) received while building notifications list:'.PHP_EOL.$notifications);
 
-                return false;
+                return $this->getFailureExitCode();
             }
 
             /*
@@ -147,6 +149,6 @@ class NotificationsCommand extends Command
             }
         }
 
-        return true;
+        return $this->getSuccessExitCode();
     }
 }

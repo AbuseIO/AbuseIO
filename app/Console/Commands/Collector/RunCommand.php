@@ -2,6 +2,7 @@
 
 namespace AbuseIO\Console\Commands\Collector;
 
+use AbuseIO\Console\Commands\ExitCodeHooks;
 use AbuseIO\Jobs\CollectorProcess;
 use Illuminate\Console\Command;
 use Illuminate\Foundation\Bus\DispatchesJobs;
@@ -12,6 +13,7 @@ use Log;
  */
 class RunCommand extends Command
 {
+    use ExitCodeHooks;
     use DispatchesJobs;
 
     /**
@@ -42,9 +44,9 @@ class RunCommand extends Command
     /**
      * Execute the console command.
      *
-     * @return bool
+     * @return int
      */
-    public function handle()
+    public function handle(): int
     {
         if ($this->option('noqueue') == true) {
             // In debug mode we don't queue the job
@@ -63,6 +65,6 @@ class RunCommand extends Command
             $this->dispatch(new CollectorProcess($this->argument('name')));
         }
 
-        return true;
+        return $this->getSuccessExitCode();
     }
 }

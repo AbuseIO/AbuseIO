@@ -3,7 +3,6 @@
 namespace AbuseIO\Models;
 
 use Illuminate\Support\Str;
-use Lang;
 
 /**
  * Class Incident.
@@ -166,9 +165,9 @@ class Incident
     {
         $rules = [
             'source'      => 'required|string',
-            'source_id'   => 'sometimes|stringorboolean',
+            'source_id'   => 'nullable|stringorboolean',
             'ip'          => 'required|ip',
-            'domain'      => 'sometimes|stringorboolean|domain',
+            'domain'      => 'nullable|stringorboolean|domain',
             'timestamp'   => 'required|timestamp',
             'class'       => 'required|abuseclass',
             'type'        => 'required|abusetype',
@@ -184,19 +183,10 @@ class Incident
     private function sanitize()
     {
         $config = config('main.classifications');
-        $classifications = array_keys(Lang::get('classifications'));
+        $canonical = classificationLookup($this->class);
 
-        // the incident class is not known
-        if (!in_array($this->class, $classifications)) {
-            // do we have an alias for the current classification,
-            // if so replace it with the alias,
-            // if not use the default
-            if (in_array($this->class, array_keys($config['aliases']))) {
-                $this->class = $config['aliases'][$this->class];
-            } else {
-                $this->class = $config['default'];
-            }
-        }
+        // Use canonical if found, otherwise fall back to default
+        $this->class = $canonical ?? $config['default'];
     }
 
     /**

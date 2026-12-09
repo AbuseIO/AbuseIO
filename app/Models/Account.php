@@ -4,6 +4,7 @@ namespace AbuseIO\Models;
 
 use AbuseIO\Traits\InstanceComparable;
 use DB;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Log;
@@ -24,6 +25,7 @@ use Log;
  */
 class Account extends Model
 {
+    use HasFactory;
     use SoftDeletes;
     use InstanceComparable;
 
@@ -151,7 +153,8 @@ class Account extends Model
             ->where('users.account_id', '=', $this->id)
             ->select('users.*')->get();
 
-        return User::hydrate($admins);
+        // Hydrate expects an array; convert the collection to plain arrays
+        return User::hydrate($admins->toArray());
     }
 
     /*

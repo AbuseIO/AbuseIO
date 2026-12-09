@@ -36,12 +36,10 @@ class TicketFormRequest extends Request
                 break;
             case 'POST':
                 return Ticket::createRules();
-                break;
             case 'PUT':
                 //Continue to PATCH, dont break
             case 'PATCH':
                 return Ticket::updateRules($this);
-                break;
             default:
                 break;
         }

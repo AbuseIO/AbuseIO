@@ -3,11 +3,13 @@
 @section('content')
 <h1 class="page-header">{{ trans('brands.header.detail') }}: {{ $brand->name }}</h1>
 <div class="row">
-    <div class="col-md-3 col-md-offset-9 text-right">
-        {!! Form::open(['class' => 'form-inline', 'method' => 'DELETE', 'route' => ['admin.brands.destroy', $brand->id]]) !!}
-        {!! link_to_route('admin.brands.edit', trans('misc.button.edit'), $brand->id, ['class' => 'btn btn-info']) !!}
-        {!! Form::submit(trans('misc.button.delete'), ['class' => 'btn btn-danger']) !!}
-        {!! Form::close() !!}
+    <div class="col-md-3 offset-md-9 text-end">
+        <form class="form-inline" method="POST" action="{{ route('admin.brands.destroy', $brand->id) }}">
+            @csrf
+            @method('DELETE')
+            <a href="{{ route('admin.brands.edit', $brand->id) }}" class="btn btn-info">{{ trans('misc.button.edit') }}</a>
+            <button type="submit" class="btn btn-danger">{{ trans('misc.button.delete') }}</button>
+        </form>
     </div>
 </div>
 <dl class="dl-horizontal">
@@ -36,12 +38,12 @@
 
 @if ( $brand->mail_custom_template)
 <div class="row">
-    <div class="col-sm-offset-2 col-sm-10" style="padding-left: 0;">
-        <div class="panel panel-default panel_info">
-            <div class="panel-heading clearfix">
-                <h3 class="panel-title pull-left">{{ trans('brands.mail_template_plain') }}</h3>
+    <div class="offset-sm-2 col-sm-10" style="padding-left: 0;">
+        <div class="card">
+            <div class="card-header clearfix">
+                <h3 class="card-title float-start">{{ trans('brands.mail_template_plain') }}</h3>
             </div>
-            <div class="panel-body">
+            <div class="card-body">
                 <pre class="prettyprint">
                     {{ htmlentities($brand->mail_template_plain) }}
                 </pre>
@@ -50,12 +52,12 @@
     </div>
 </div>
 <div class="row">
-    <div class="col-sm-offset-2 col-sm-10" style="padding-left: 0;">
-        <div class="panel panel-default panel_info">
-            <div class="panel-heading clearfix">
-                <h3 class="panel-title pull-left">{{ trans('brands.mail_template_html') }}</h3>
+    <div class="offset-sm-2 col-sm-10" style="padding-left: 0;">
+        <div class="card">
+            <div class="card-header clearfix">
+                <h3 class="card-title float-start">{{ trans('brands.mail_template_html') }}</h3>
             </div>
-            <div class="panel-body">
+            <div class="card-body">
                 <pre class="prettyprint">
                     {{ htmlentities($brand->mail_template_html) }}
                 </pre>
@@ -67,12 +69,12 @@
 
 @if ( $brand->ash_custom_template)
 <div class="row">
-    <div class="col-sm-offset-2 col-sm-10" style="padding-left: 0;">
-        <div class="panel panel-default panel_info">
-            <div class="panel-heading clearfix">
-                <h3 class="panel-title pull-left">{{ trans('brands.ash_template') }}</h3>
+    <div class="offset-sm-2 col-sm-10" style="padding-left: 0;">
+        <div class="card">
+            <div class="card-header clearfix">
+                <h3 class="card-title float-start">{{ trans('brands.ash_template') }}</h3>
             </div>
-            <div class="panel-body">
+            <div class="card-body">
                 <pre class="prettyprint">
                     {{ htmlentities($brand->ash_template) }}
                 </pre>

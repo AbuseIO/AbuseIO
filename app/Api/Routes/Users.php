@@ -1,28 +1,18 @@
 <?php
 
+use AbuseIO\Http\Controllers\UsersController;
+
 Route::group(
     [
         'prefix'     => 'users',
         'as'         => 'users.',
-        'middleware' => ['apiaccountavailable', 'apisystemaccount'],
+        'middleware' => ['api.account', 'api.system'],
     ],
     function () {
         // Access to index list
-        route::get(
-            '',
-            [
-                'as'   => 'index',
-                'uses' => 'UsersController@apiIndex',
-            ]
-        );
+        Route::get('', [UsersController::class, 'apiIndex'])->name('index');
 
         // Access to show object
-        route::get(
-            '{users}',
-            [
-                'as'   => 'show',
-                'uses' => 'UsersController@apiShow',
-            ]
-        );
+        Route::get('{users}', [UsersController::class, 'apiShow'])->name('show');
     }
 );

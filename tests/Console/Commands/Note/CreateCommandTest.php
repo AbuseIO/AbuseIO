@@ -14,7 +14,7 @@ class CreateCommandTest extends TestCase
     public function testCreate()
     {
         /** @var Note $dummy */
-        $dummy = factory(Note::class)->make();
+        $dummy = Note::factory()->make();
 
         $exitCode = Artisan::call(
             'note:create',
@@ -43,7 +43,7 @@ class CreateCommandTest extends TestCase
     {
         ob_start();
         $exitCode = Artisan::call('note:create');
-        $this->assertEquals(0, $exitCode);
+        $this->assertEquals(1, $exitCode);
         $this->assertStringContainsString('Creates a new note', ob_get_clean());
     }
 }

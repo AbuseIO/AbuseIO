@@ -71,10 +71,12 @@ class ShowCommand extends AbstractShowCommand
     protected function transformObjectToTableBody($model)
     {
         $result = parent::transformObjectToTableBody($model);
+        // filter sensitive or redundant fields if present
+        $result = array_filter($result, function ($row) {
+            $field = $row[0];
 
-        $result = $this->hideProperty($result, 'Password');
-        $result = $this->hideProperty($result, 'Account id');
-        $result = $this->hideProperty($result, 'Remember token');
+            return !in_array($field, ['Password', 'Account id', 'Remember token']);
+        });
 
         $result[] = ['Account', $model->account->name];
 

@@ -46,6 +46,7 @@ return [
     'button.unread'     => 'Unread',
     'button.activate'   => 'Activate',
     'button.anonymize'  => 'Anonymize',
+    'button.logout'     => 'Logout',
 
     // Miscellaneous
     'all'                           => 'All',
@@ -68,6 +69,7 @@ return [
     'options'                       => 'Options',
     'optional'                      => 'Optional',
     'misc'                          => 'Miscellaneous',
+    'version'                       => 'Version',
     'database_id'                   => 'ID',
     'contact'                       => 'Contact',
     'description'                   => 'Description',
@@ -102,6 +104,7 @@ return [
     'please_press_ctrl_cmd_to_copy' => 'Please press Control+C to copy.',
     'copied'                        => 'Copied',
     'api_key'                       => 'Api key',
+    'new_tickets'                   => 'New Tickets',
     'last_seven_days'               => 'Last 7 days',
     'last_day'                      => 'Last day',
     'last_30_days'                  => 'Last 30 days',
@@ -125,6 +128,10 @@ return [
     'show_graph'                    => 'Show graph',
     'send_notifications'            => 'Send notifications',
     'close'                         => 'Close',
+    'ip_owner'           	          => 'IP Owner',
+    'domain_owner'		                => 'Domain Owner',
+    'last_update'		                 => 'Last Update',
+    'unread_notes'                  => 'Unread Notes',
 
     // Note text
     'note_text_status_sync_parent' => 'Synced status with parent AbuseIO instance',

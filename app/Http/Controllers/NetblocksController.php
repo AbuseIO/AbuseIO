@@ -29,11 +29,10 @@ class NetblocksController extends Controller
     public function __construct(Manager $fractal, Request $request)
     {
         parent::__construct();
-
         $this->apiInit($fractal, $request);
 
-        // is the logged in account allowed to execute an action on the Domain
-        $this->middleware('checkaccount:Netblock', ['except' => ['search', 'index', 'create', 'store', 'export']]);
+        // Rely on route-level permission middleware for create/store
+        $this->middleware(\AbuseIO\Http\Middleware\CheckAccount::class.':Netblock', ['except' => ['index', 'create', 'store', 'apiIndex', 'apiStore', 'apiShow', 'apiUpdate', 'apiDestroy']]);
     }
 
     public function apiSearch($type, $param)
@@ -90,27 +89,17 @@ class NetblocksController extends Controller
             ->addColumn(
                 'actions',
                 function ($netblock) {
-                    $actions = Form::open(
-                        [
-                            'route'  => ['admin.netblocks.destroy', $netblock->id],
-                            'method' => 'DELETE',
-                            'class'  => 'form-inline',
-                        ]
-                    );
+                    $deleteAction = route('admin.netblocks.destroy', $netblock->id);
+                    $actions = '<form method="POST" action="'.$deleteAction.'" class="form-inline">'.csrf_field().method_field('DELETE');
                     $actions .= ' <a href="netblocks/'.$netblock->id.
-                        '" class="btn btn-xs btn-primary"><span class="glyphicon glyphicon-eye-open"></span> '.
+                        '" class="btn btn-sm btn-primary"><i class="fa fa-eye"></i> '.
                         trans('misc.button.show').'</a> ';
                     $actions .= ' <a href="netblocks/'.$netblock->id.
-                        '/edit" class="btn btn-xs btn-primary"><span class="glyphicon glyphicon-edit"></span> '.
+                        '/edit" class="btn btn-sm btn-primary"><i class="fa fa-pencil"></i> '.
                         trans('misc.button.edit').'</a> ';
-                    $actions .= Form::button(
-                        '<span class="glyphicon glyphicon-remove"></span> '.trans('misc.button.delete'),
-                        [
-                            'type'  => 'submit',
-                            'class' => 'btn btn-danger btn-xs',
-                        ]
-                    );
-                    $actions .= Form::close();
+                    $actions .= '<button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> '.
+                        trans('misc.button.delete').'</button>';
+                    $actions .= '</form>';
 
                     return $actions;
                 }

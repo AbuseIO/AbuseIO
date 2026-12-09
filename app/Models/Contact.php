@@ -4,6 +4,7 @@ namespace AbuseIO\Models;
 
 use AbuseIO\Http\Requests\ContactFormRequest;
 use Config;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Contact extends Model
 {
+    use HasFactory;
     use SoftDeletes;
 
     /**
@@ -66,7 +68,7 @@ class Contact extends Model
             'reference'  => 'required|string|unique:contacts,reference',
             'name'       => 'required',
             'email'      => 'sometimes|emails',
-            'api_host'   => 'sometimes|url',
+            'api_host'   => 'nullable|url',
             'enabled'    => 'required|boolean',
             'account_id' => 'required|integer|exists:accounts,id',
             //'notification_methods' => 'required|array',
@@ -88,7 +90,7 @@ class Contact extends Model
             'reference'  => 'required|string|unique:contacts,reference,'.$contact->id,
             'name'       => 'required',
             'email'      => 'sometimes|emails',
-            'api_host'   => 'sometimes|url',
+            'api_host'   => 'nullable|url',
             'enabled'    => 'required|boolean',
             'account_id' => 'required|integer|exists:accounts,id',
             //'notification_methods' => 'required|array',
@@ -110,7 +112,7 @@ class Contact extends Model
             'reference'  => 'required',
             'name'       => 'required',
             'email'      => 'sometimes|emails',
-            'api_host'   => 'sometimes|url',
+            'api_host'   => 'nullable|url',
             'enabled'    => 'required|boolean',
             'account_id' => 'required|integer|exists:accounts,id',
         ];

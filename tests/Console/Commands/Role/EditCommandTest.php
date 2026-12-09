@@ -18,7 +18,8 @@ class EditCommandTest extends TestCase
     {
         ob_start();
         Artisan::call('role:edit');
-        $this->assertStringContainsString('Edit a role', ob_get_clean());
+        $output = ob_get_clean();
+        $this->assertStringContainsString('Edit a role', $output);
     }
 
     public function testWithInvalidId()
@@ -29,7 +30,7 @@ class EditCommandTest extends TestCase
                 'id' => '10000',
             ]
         );
-        $this->assertEquals($exitCode, 0);
+        $this->assertEquals(1, $exitCode);
         $this->assertStringContainsString('Unable to find role with this criteria', Artisan::output());
     }
 
@@ -55,6 +56,6 @@ class EditCommandTest extends TestCase
 
     private function initDB()
     {
-        $this->role = factory(Role::class)->create();
+        $this->role = Role::factory()->create();
     }
 }

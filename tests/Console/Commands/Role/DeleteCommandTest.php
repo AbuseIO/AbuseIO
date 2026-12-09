@@ -18,7 +18,7 @@ class DeleteCommandTest extends TestCase
 
     private function initDB()
     {
-        $this->role = factory(Role::class)->create();
+        $this->role = Role::factory()->create();
     }
 
     public function testValid()
@@ -45,7 +45,7 @@ class DeleteCommandTest extends TestCase
             ]
         );
 
-        $this->assertEquals($exitCode, 0);
+        $this->assertEquals($exitCode, 1);
         $this->assertStringContainsString('Unable to find role', Artisan::output());
     }
 }

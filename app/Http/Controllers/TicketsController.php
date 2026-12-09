@@ -31,12 +31,10 @@ class TicketsController extends Controller
     public function __construct(Manager $fractal, Request $request)
     {
         parent::__construct();
-
-        // initialize the api
         $this->apiInit($fractal, $request);
 
-        // is the logged in account allowed to execute an action on the Ticket
-        $this->middleware('checkaccount:Ticket', ['except' => ['apiSearch', 'search', 'apiIndex', 'index', 'create', 'apiStore', 'store', 'apiSyncStatus', 'export']]);
+        $this->middleware(\AbuseIO\Http\Middleware\CheckSystemAccount::class, ['only' => ['create', 'store']]);
+        $this->middleware(\AbuseIO\Http\Middleware\CheckAccount::class.':Ticket', ['except' => ['index', 'create', 'store', 'apiIndex', 'apiStore', 'apiShow', 'apiUpdate', 'apiDestroy']]);
     }
 
     /**
@@ -56,12 +54,12 @@ class TicketsController extends Controller
         if (is_array($columns)) {
             foreach (
                 [
-                    'ticket_type_filter'           => 3,
-                    'ticket_classification_filter' => 4,
-                    'ticket_status_filter'         => 7,
+                    'ticket_type_filter'           => 5,
+                    'ticket_classification_filter' => 6,
+                    'ticket_status_filter'         => 9,
                 ] as $filter => $column
             ) {
-                // save the type filter option in the user
+                // save the type/class/status filter option in the user
                 if (array_key_exists($column, $columns) &&
                     array_key_exists('search', $columns[$column]) &&
                     array_key_exists('value', $columns[$column]['search'])) {
@@ -84,6 +82,7 @@ class TicketsController extends Controller
             'tickets.type_id',
             'tickets.class_id',
             'tickets.status_id',
+            'tickets.updated_at',
             'tickets.ip_contact_account_id',
             'tickets.ip_contact_reference',
             'tickets.ip_contact_name',
@@ -91,51 +90,22 @@ class TicketsController extends Controller
             'tickets.domain_contact_reference',
             'tickets.domain_contact_name',
             DB::raw('count(distinct events.id) as event_count'),
-            DB::raw('count(distinct notes.id) as notes_count')
+            DB::raw('count(distinct notes_all.id) as notes_count'),
+            DB::raw('count(distinct notes_unread.id) as unread_notes_count')
         )
             ->leftJoin('events', 'events.ticket_id', '=', 'tickets.id')
-            ->leftJoin(
-                'notes',
-                function ($join) {
-                    // We need a LEFT JOIN .. ON .. AND ..).
-                    // This doesn't exist within Illuminate's JoinClause class
-                    // So we use some nesting foo here
-                    // Going forward to 5_4 removed foo in favour of compound on because nesting deprecated;
-                    // Resulting SQL is:
-                    /*
-                     * SELECT `tickets`.`id`,
-                     *        `tickets`.`ip`,
-                     *        `tickets`.`domain`,
-                     *        `tickets`.`type_id`,
-                     *        `tickets`.`class_id`,
-                     *        `tickets`.`status_id`,
-                     *        `tickets`.`ip_contact_account_id`,
-                     *        `tickets`.`ip_contact_reference`,
-                     *        `tickets`.`ip_contact_name`,
-                     *        `tickets`.`domain_contact_account_id`,
-                     *        `tickets`.`domain_contact_reference`,
-                     *        `tickets`.`domain_contact_name`,
-                     *        count(DISTINCT events.id) AS event_count,
-                     *        count(DISTINCT notes.id) AS notes_count
-                     * FROM `tickets`
-                     * LEFT JOIN `events` ON `events`.`ticket_id` = `tickets`.`id`
-                     * LEFT JOIN `notes` ON `notes`.`ticket_id` = `tickets`.`id`
-                     * AND `notes`.`viewed` = 'false'
-                     * WHERE `notes`.`deleted_at` IS NULL
-                     *   AND `tickets`.`deleted_at` IS NULL
-                     * GROUP BY `tickets`.`id`
-                     */
-
-                    $join->on('notes.ticket_id', '=', 'tickets.id')
-                        ->on('notes.viewed', '=', DB::raw("'false'"));
-//                        ->nest(
-//                            function ($join) {
-//                                $join->on('notes.viewed', '=', DB::raw("'false'"));
-//                            }
-//                        );
-                }
-            )
-            ->where('notes.deleted_at', '=', null)
+            // Join all notes (for total count)
+            ->leftJoin('notes as notes_all', function ($join) {
+                $join->on('notes_all.ticket_id', '=', 'tickets.id');
+            })
+            // Join unread notes (for unread count)
+            ->leftJoin('notes as notes_unread', function ($join) {
+                $join->on('notes_unread.ticket_id', '=', 'tickets.id')
+                    ->on('notes_unread.viewed', '=', DB::raw("'false'"));
+            })
+            // Exclude soft-deleted notes from both joins
+            ->whereNull('notes_all.deleted_at')
+            ->whereNull('notes_unread.deleted_at')
             ->groupBy('tickets.id');
 
         if (!$auth_account->isSystemAccount()) {
@@ -155,12 +125,58 @@ class TicketsController extends Controller
                 'actions',
                 function ($ticket) {
                     $actions = ' <a href="tickets/'.$ticket->id.
-                        '" class="btn btn-xs btn-primary"><span class="glyphicon glyphicon-eye-open"></span> '.
+                        '" class="btn btn-sm btn-primary"><i class="fa fa-eye"></i> '.
                         trans('misc.button.show').'</a> ';
 
                     return $actions;
                 }
             )
+            // Custom filter for status column to support combined option OPEN+ESCALATED
+            // Target the column name used by DataTables ('tickets.status_id') so the override applies
+            ->filterColumn('tickets.status_id', function ($query, $keyword) {
+                $keyword = strtoupper(trim((string) $keyword));
+                if ($keyword === 'OPEN_ESCALATED') {
+                    $query->whereIn('tickets.status_id', ['OPEN', 'ESCALATED']);
+                } elseif ($keyword !== '') {
+                    // Use exact match for explicit statuses
+                    $query->where('tickets.status_id', $keyword);
+                }
+            })
+            // Filter for notes column: allow selecting only tickets with unread notes
+            ->filterColumn('notes_count', function ($query, $keyword) {
+                $keyword = strtoupper(trim((string) $keyword));
+                if ($keyword === 'UNREAD') {
+                    // Robust filter: use EXISTS to ensure tickets with at least one unread note
+                    $query->whereExists(function ($sub) {
+                        $sub->select(DB::raw(1))
+                            ->from('notes as n')
+                            ->whereColumn('n.ticket_id', 'tickets.id')
+                            ->where('n.viewed', '=', 'false')
+                            ->whereNull('n.deleted_at');
+                    });
+                }
+            })
+            // Ensure unread filtering applies even if column order differs
+            ->filter(function ($query) use ($request) {
+                $columns = $request->input('columns');
+                if (!is_array($columns)) {
+                    return;
+                }
+                foreach ($columns as $col) {
+                    $dataName = $col['data'] ?? '';
+                    $searchVal = $col['search']['value'] ?? '';
+                    if ($dataName === 'notes_count' && strtoupper(trim((string) $searchVal)) === 'UNREAD') {
+                        $query->whereExists(function ($sub) {
+                            $sub->select(DB::raw(1))
+                                ->from('notes as n')
+                                ->whereColumn('n.ticket_id', 'tickets.id')
+                                ->where('n.viewed', '=', 'false')
+                                ->whereNull('n.deleted_at');
+                        });
+                        break;
+                    }
+                }
+            }, true)
             ->editColumn(
                 'type_id',
                 function ($ticket) {
@@ -170,7 +186,9 @@ class TicketsController extends Controller
             ->editColumn(
                 'class_id',
                 function ($ticket) {
-                    return trans('classifications.'.$ticket->class_id.'.name');
+                    $canonical = classificationLookup($ticket->class_id) ?? $ticket->class_id;
+
+                    return trans('classifications.'.$canonical.'.name');
                 }
             )
             ->editColumn(
@@ -179,7 +197,33 @@ class TicketsController extends Controller
                     return trans('types.status.abusedesk.'.$ticket->status_id.'.name');
                 }
             )
-            ->rawColumns(['actions'])
+            // Format Last Update as d-m-Y H:i and prevent wrapping
+            ->editColumn(
+                'updated_at',
+                function ($ticket) {
+                    $formatted = date('d-m-Y H:i', strtotime($ticket->getOriginal('updated_at')));
+
+                    return '<span style="white-space: nowrap;">'.$formatted.'</span>';
+                }
+            )
+            // Render notes total with unread badge/icon when present
+            ->editColumn(
+                'notes_count',
+                function ($ticket) {
+                    $total = (int) ($ticket->notes_count ?? 0);
+                    $unread = (int) ($ticket->unread_notes_count ?? 0);
+                    $html = (string) $total;
+                    if ($unread > 0) {
+                        $html .= ' <span class="badge bg-warning text-dark" title="'.trans('misc.unread_notes').'">'
+                            .'<i class="fa fa-envelope"></i> '
+                            .$unread
+                            .'</span>';
+                    }
+
+                    return $html;
+                }
+            )
+            ->rawColumns(['actions', 'updated_at', 'notes_count'])
             ->make(true);
     }
 
@@ -242,6 +286,14 @@ class TicketsController extends Controller
                 if (in_array($c->column, $mapped_columns)) {
                     array_push($post_process, $c);
                     continue;
+                }
+
+                // Canonicalize classification lookups by alias
+                if ($c->column === 'class_id' && is_string($c->value)) {
+                    $canonical = classificationLookup($c->value);
+                    if ($canonical !== null) {
+                        $c->value = $canonical;
+                    }
                 }
 
                 $tickets = $tickets->where($c->column, $c->operator, $c->value);
@@ -335,6 +387,21 @@ class TicketsController extends Controller
         // Get translations for all statuses
         $statuses = Event::getStatuses();
         $user = $this->auth_user;
+        $auth_account = $this->auth_user->account;
+
+        // Determine if there are any unread notes for tickets visible to this account
+        $hasUnreadNotes = DB::table('notes')
+            ->join('tickets', 'notes.ticket_id', '=', 'tickets.id')
+            ->where('notes.viewed', '=', 'false')
+            ->whereNull('notes.deleted_at')
+            ->whereNull('tickets.deleted_at')
+            ->when(!$auth_account->isSystemAccount(), function ($query) use ($auth_account) {
+                $query->where(function ($q) use ($auth_account) {
+                    $q->where('tickets.ip_contact_account_id', '=', $auth_account->id)
+                      ->orWhere('tickets.domain_contact_account_id', '=', $auth_account->id);
+                });
+            })
+            ->exists();
 
         $json_options = json_encode($user->options ? $user->options : []);
 
@@ -344,7 +411,8 @@ class TicketsController extends Controller
             ->with('statuses', $statuses['abusedesk'])
             ->with('contact_statuses', $statuses['contact'])
             ->with('auth_user', $this->auth_user)
-            ->with('user_options', $json_options);
+            ->with('user_options', $json_options)
+            ->with('has_unread_notes', $hasUnreadNotes);
     }
 
     /**
@@ -409,10 +477,11 @@ class TicketsController extends Controller
             $output = '"'.implode('", "', $columns).'"'.PHP_EOL;
 
             foreach ($tickets as $ticket) {
+                $canonicalClass = classificationLookup($ticket->class_id) ?? $ticket->class_id;
                 $row = [
                     $ticket->id,
                     $ticket->ip,
-                    trans("classifications.{$ticket->class_id}.name"),
+                    trans("classifications.{$canonicalClass}.name"),
                     trans("types.type.{$ticket->type_id}.name"),
                     $ticket->firstEvent[0]->seen,
                     $ticket->lastEvent[0]->seen,
@@ -441,7 +510,13 @@ class TicketsController extends Controller
      */
     public function apiStore(TicketFormRequest $ticketForm)
     {
-        $ticket = Ticket::create($ticketForm->all());
+        $ticket = Ticket::make($ticketForm->all());
+
+        if (!$this->isAllowedForApiAccount($ticket)) {
+            return $this->errorNotFound();
+        }
+
+        $ticket->save();
 
         return $this->respondWithItem($ticket, new TicketTransformer());
     }
@@ -471,6 +546,21 @@ class TicketsController extends Controller
      */
     public function apiShow(Ticket $ticket)
     {
+        if (!$this->isAllowedForApiAccount($ticket)) {
+            return $this->errorNotFound();
+        }
+
+        return $this->respondWithItem($ticket, new TicketTransformer());
+    }
+
+    public function apiDestroy(Ticket $ticket)
+    {
+        $api_account = $this->api_account;
+
+        if (!$api_account->isSystemAccount()) {
+            return $this->errorNotFound();
+        }
+
         return $this->respondWithItem($ticket, new TicketTransformer());
     }
 
@@ -618,6 +708,10 @@ class TicketsController extends Controller
      */
     public function apiUpdate(TicketFormRequest $ticketForm, Ticket $ticket)
     {
+        if (!$this->isAllowedForApiAccount($ticket)) {
+            return $this->errorNotFound();
+        }
+
         $ticket->update($ticketForm->all());
 
         return $this->respondWithItem($ticket, new TicketTransformer());
@@ -668,6 +762,10 @@ class TicketsController extends Controller
      */
     public function apiNotify(Ticket $ticket)
     {
+        if (!$this->isAllowedForApiAccount($ticket)) {
+            return $this->errorNotFound();
+        }
+
         $notification = new Notification();
         $notification->walkList(
             $notification->buildList($ticket->id, false, true, null)
@@ -689,8 +787,37 @@ class TicketsController extends Controller
      */
     public function apiAnonymize(Ticket $ticket, $email, $randomness)
     {
+        if (!$this->isAllowedForApiAccount($ticket)) {
+            return $this->errorNotFound();
+        }
+
         $updated = $ticket->anonymize($email, $randomness);
 
         return $this->respondWithItem($updated, new TicketTransformer());
+    }
+
+    /**
+     * Returns true when the current API account is allowed to access the
+     * given ticket. The system account may access every ticket; any other
+     * account may only access tickets where it is the IP or domain contact.
+     *
+     * @param Ticket $ticket
+     *
+     * @return bool
+     */
+    protected function isAllowedForApiAccount(Ticket $ticket)
+    {
+        $account = $this->api_account;
+
+        if ($account === null) {
+            return false;
+        }
+
+        if ($account->isSystemAccount()) {
+            return true;
+        }
+
+        return (int) $ticket->ip_contact_account_id === (int) $account->id
+            || (int) $ticket->domain_contact_account_id === (int) $account->id;
     }
 }

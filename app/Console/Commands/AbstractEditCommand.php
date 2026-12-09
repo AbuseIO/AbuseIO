@@ -10,6 +10,7 @@ use Illuminate\Console\Command;
 abstract class AbstractEditCommand extends Command
 {
     use ShowHelpWhenRunTimeExceptionOccurs;
+    use ExitCodeHooks;
 
     private $dirtyAttributes = [];
 
@@ -24,9 +25,9 @@ abstract class AbstractEditCommand extends Command
     /**
      * Execute the console command.
      *
-     * @return bool
+     * @return int
      */
-    final public function handle()
+    final public function handle(): int
     {
         $model = $this->getModelFromRequest();
         if (null === $model) {
@@ -34,11 +35,11 @@ abstract class AbstractEditCommand extends Command
                 sprintf('Unable to find %s with this criteria', $this->getAsNoun())
             );
 
-            return false;
+            return $this->getNotFoundExitCode();
         }
 
         if (!$this->handleOptions($model)) {
-            return false;
+            return $this->getInvalidOptionExitCode();
         }
         $validation = $this->getValidator($model);
 
@@ -52,7 +53,7 @@ abstract class AbstractEditCommand extends Command
                 sprintf('Failed to edit the %s due to validation warnings', $this->getAsNoun())
             );
 
-            return false;
+            return $this->getValidationFailedExitCode();
         }
 
         if (!$model->update()) {
@@ -60,34 +61,21 @@ abstract class AbstractEditCommand extends Command
                 sprintf('Failed to save the %s into the database', $this->getAsNoun())
             );
 
-            return false;
+            return $this->getSaveFailedExitCode();
         }
         $this->info(
             sprintf('The %s has been updated', $this->getAsNoun())
         );
 
-        return true;
+        return $this->getSuccessExitCode();
     }
 
     abstract protected function getModelFromRequest();
 
-    /**
-     * @param $model
-     *
-     * @return bool
-     */
     abstract protected function handleOptions($model);
 
-    /**
-     * @param $model
-     *
-     * @return mixed
-     */
     abstract protected function getValidator($model);
 
-    /**
-     * @return mixed
-     */
     abstract public function getAsNoun();
 
     /**
@@ -106,7 +94,7 @@ abstract class AbstractEditCommand extends Command
     /**
      * @return string
      */
-    final public function getName()
+    final public function getName(): ?string
     {
         return sprintf('%s:%s', $this->getAsNoun(), $this->getCommandName());
     }
@@ -128,7 +116,7 @@ abstract class AbstractEditCommand extends Command
     /**
      * @return string
      */
-    final public function getDescription()
+    final public function getDescription(): string
     {
         if (!empty($this->commandDescription)) {
             return $this->commandDescription;
@@ -223,4 +211,6 @@ abstract class AbstractEditCommand extends Command
      * @return mixed
      */
     abstract public function getOptionsList();
+
+    // Exit code hooks now provided by ExitCodeHooks trait
 }

@@ -1,10 +1,6 @@
 <?php
 
-Route::model('incidents', 'AbuseIO\Models\Incident', function () {
-    throw new \Illuminate\Database\Eloquent\ModelNotFoundException();
-});
-
-Route::resource('incidents', 'IncidentsController');
+use AbuseIO\Http\Controllers\IncidentsController;
 
 Route::group(
     [
@@ -15,21 +11,12 @@ Route::group(
         /*
         | Create incident
         */
-        Route::get(
-            'create',
-            [
-                'middleware' => 'permission:incidents_create',
-                'as'         => 'create',
-                'uses'       => 'IncidentsController@create',
-            ]
-        );
-        Route::post(
-            '',
-            [
-                'middleware' => 'permission:incidents_create',
-                'as'         => 'store',
-                'uses'       => 'IncidentsController@store',
-            ]
-        );
+        Route::get('create', [IncidentsController::class, 'create'])
+            ->middleware('permission:incidents_create')
+            ->name('create');
+
+        Route::post('', [IncidentsController::class, 'store'])
+            ->middleware('permission:incidents_create')
+            ->name('store');
     }
 );

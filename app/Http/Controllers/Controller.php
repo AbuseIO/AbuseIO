@@ -2,12 +2,10 @@
 
 namespace AbuseIO\Http\Controllers;
 
-use Auth;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Routing\Controller as BaseController;
-use Session;
 
 /**
  * Class Controller.
@@ -26,11 +24,10 @@ abstract class Controller extends BaseController
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
-            // Globalize user information
-            $user = Auth::user();
+            $user = \Illuminate\Support\Facades\Auth::user();
             if ($user) {
                 $this->auth_user = $user;
-                Session::put('locale', $user->locale);
+                \Illuminate\Support\Facades\Session::put('locale', $user->locale);
             }
 
             return $next($request);

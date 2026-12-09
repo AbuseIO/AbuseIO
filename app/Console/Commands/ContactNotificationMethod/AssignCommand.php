@@ -2,6 +2,7 @@
 
 namespace AbuseIO\Console\Commands\ContactNotificationMethod;
 
+use AbuseIO\Console\Commands\ExitCodeHooks;
 use AbuseIO\Console\Commands\ShowHelpWhenRunTimeExceptionOccurs;
 use AbuseIO\Models\Contact;
 use AbuseIO\Services\NotificationService;
@@ -13,6 +14,7 @@ use Illuminate\Console\Command;
 class AssignCommand extends Command
 {
     use ShowHelpWhenRunTimeExceptionOccurs;
+    use ExitCodeHooks;
 
     /**
      * The console command name.
@@ -42,16 +44,16 @@ class AssignCommand extends Command
     /**
      * Execute the console command.
      *
-     * @return bool
+     * @return int
      */
-    public function handle()
+    public function handle(): int
     {
         if (empty($this->option('contact')) &&
             empty($this->option('method'))
         ) {
             throw new \RuntimeException('Missing options for the notification method and/or contact (e-mail) to select');
 
-            return false;
+            return $this->getInvalidOptionExitCode();
         }
 
         $method = false;
@@ -80,16 +82,16 @@ class AssignCommand extends Command
         if (!is_object($contact)) {
             $this->error('Unable to find contact with this contact info');
 
-            return false;
+            return $this->getNotFoundExitCode();
         }
         if ($method === false) {
             $this->error('Unable to find method with this method name');
 
-            return false;
+            return $this->getNotFoundExitCode();
         }
         $contact->addNotificationMethod(['method' => $method]);
         $this->info("The notification method {$method} has been granted to contact {$contact->email}");
 
-        return true;
+        return $this->getSuccessExitCode();
     }
 }

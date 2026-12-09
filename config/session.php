@@ -1,5 +1,23 @@
 <?php
 
+// Apply stricter session flags only during real web requests.
+// Keep CLI/phpunit sane by using relaxed defaults.
+$isWebRequest = (PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg') && isset($_SERVER['HTTP_HOST']);
+
+$url = $isWebRequest ? env('APP_URL', null) : null;
+$scheme = $isWebRequest && $url ? parse_url($url, PHP_URL_SCHEME) : null;
+$host = $isWebRequest && $url ? (parse_url($url, PHP_URL_HOST) ?? null) : null;
+
+// Defaults when not in a web request
+$secure_flag = false;
+$httponly_flag = true;
+$domain_flag = $host;
+
+if ($isWebRequest && strtolower((string) $scheme) === 'https') {
+    $secure_flag = true;
+    $httponly_flag = false;
+}
+
 return [
 
     /*
@@ -17,6 +35,8 @@ return [
     */
 
     'driver' => env('SESSION_DRIVER', 'file'),
+
+    'secure' => env('SESSION_SECURE_COOKIE', null),
 
     /*
     |--------------------------------------------------------------------------
@@ -135,7 +155,7 @@ return [
     |
     */
 
-    'domain' => null,
+    'domain' => $domain_flag,
 
     /*
     |--------------------------------------------------------------------------
@@ -148,6 +168,6 @@ return [
     |
     */
 
-    'secure' => false,
-
+    'secure'   => $secure_flag,
+    'httponly' => $httponly_flag,
 ];

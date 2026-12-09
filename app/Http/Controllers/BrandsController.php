@@ -27,12 +27,9 @@ class BrandsController extends Controller
     public function __construct(Manager $fractal, Request $request)
     {
         parent::__construct();
-
-        // initialize the Api methods
         $this->apiInit($fractal, $request);
-
-        // is the logged in account allowed to execute an action on the Brand
-        $this->middleware('checkaccount:Brand', ['except' => ['search', 'index', 'create', 'store', 'export', 'logo', 'apiIndex', 'apiShow', 'apiDestroy']]);
+        $this->middleware(\AbuseIO\Http\Middleware\CheckSystemAccount::class, ['only' => ['create', 'store']]);
+        $this->middleware(\AbuseIO\Http\Middleware\CheckAccount::class.':Brand', ['except' => ['index', 'create', 'store', 'apiIndex', 'apiStore', 'apiShow', 'apiUpdate', 'apiDestroy']]);
     }
 
     /**
@@ -99,38 +96,24 @@ class BrandsController extends Controller
             ->addColumn(
                 'actions',
                 function ($brand) use ($account) {
-                    $actions = \Form::open(
-                        [
-                            'route' => [
-                                'admin.brands.destroy',
-                                $brand->id,
-                            ],
-                            'method' => 'DELETE',
-                            'class'  => 'form-inline',
-                        ]
-                    );
+                    $deleteAction = route('admin.brands.destroy', $brand->id);
+                    $actions = '<form method="POST" action="'.$deleteAction.'" class="form-inline">'.csrf_field().method_field('DELETE');
                     if (!$brand->isSystemBrand() or $account->isSystemAccount()) {
                         if (!$account->brand->is($brand)) {
                             $actions .= ' <a href="brands/'.$brand->id.
-                                '/activate" class="btn btn-xs btn-primary"><i class="glyphicon glyphicon-play"></i> '.
+                                '/activate" class="btn btn-sm btn-primary"><i class="fa fa-play"></i> '.
                                 trans('misc.button.activate').'</a> ';
                         }
                         $actions .= ' <a href="brands/'.$brand->id.
-                            '" class="btn btn-xs btn-primary"><i class="glyphicon glyphicon-eye-open"></i> '.
+                            '" class="btn btn-sm btn-primary"><i class="fa fa-eye"></i> '.
                             trans('misc.button.show').'</a> ';
                         $actions .= ' <a href="brands/'.$brand->id.
-                            '/edit" class="btn btn-xs btn-primary"><i class="glyphicon glyphicon-edit"></i> '.
+                            '/edit" class="btn btn-sm btn-primary"><i class="fa fa-pencil"></i> '.
                             trans('misc.button.edit').'</a> ';
-                        $actions .= \Form::button(
-                            '<i class="glyphicon glyphicon-remove"></i> '
-                            .trans('misc.button.delete'),
-                            [
-                                'type'  => 'submit',
-                                'class' => 'btn btn-danger btn-xs',
-                            ]
-                        );
+                        $actions .= '<button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> '.
+                            trans('misc.button.delete').'</button>';
                     }
-                    $actions .= \Form::close();
+                    $actions .= '</form>';
 
                     return $actions;
                 }

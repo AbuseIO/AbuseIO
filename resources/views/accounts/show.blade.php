@@ -3,16 +3,18 @@
 @section('content')
 <h1 class="page-header">{{ trans('accounts.header.detail') }}: {{ $account->name }}</h1>
 <div class="row">
-    <div class="col-sm-12 text-right">
-        {!! Form::open(['class' => 'form-inline', 'method' => 'DELETE', 'route' => ['admin.accounts.destroy', $account->id]]) !!}
-        {!! link_to_route('admin.accounts.edit', trans('misc.button.edit'), $account->id, ['class' => 'btn btn-info']) !!}
-        @if ( $account->disabled )
-            {!! link_to_route('admin.accounts.enable', trans('misc.button.enable'), $account->id, ['class' => 'btn btn-success']) !!}
-        @else
-            {!! link_to_route('admin.accounts.disable', trans('misc.button.disable'), $account->id, ['class' => 'btn btn-warning']) !!}
-        @endif
-        {!! Form::submit(trans('misc.button.delete'), ['class' => 'btn btn-danger'.(($account->isSystemAccount()) ? ' disabled' : '')]) !!}
-        {!! Form::close() !!}
+    <div class="col-sm-12 text-end">
+        <form class="form-inline" method="POST" action="{{ route('admin.accounts.destroy', ['accounts' => $account->id]) }}">
+            @csrf
+            @method('DELETE')
+            <a href="{{ route('admin.accounts.edit', ['accounts' => $account->id]) }}" class="btn btn-info">{{ trans('misc.button.edit') }}</a>
+            @if ( $account->disabled )
+                <a href="{{ route('admin.accounts.enable', ['accounts' => $account->id]) }}" class="btn btn-success">{{ trans('misc.button.enable') }}</a>
+            @else
+                <a href="{{ route('admin.accounts.disable', ['accounts' => $account->id]) }}" class="btn btn-warning">{{ trans('misc.button.disable') }}</a>
+            @endif
+            <button type="submit" class="btn btn-danger{{ ($account->isSystemAccount()) ? ' disabled' : '' }}">{{ trans('misc.button.delete') }}</button>
+        </form>
     </div>
 </div>
 <dl class="dl-horizontal">
@@ -33,19 +35,19 @@
 
     <dt>{{ trans('accounts.api_key') }}</dt>
     <dd>
-        {!! Form::input('text', 'token', $account->token, ['id' => 'token', 'style' => 'padding:0; margin-right:10px; width:300px; border:none;']) !!}
-        {!! Form::button('<i class="fa fa-clipboard" aria-hidden="true"></i>', ['id' => 'btnCopyToClipboard', 'rel' => 'tooltip', 'title'=> trans('misc.copy_to_clipboard'), 'class' => 'btn btn-sm btn-info']) !!}
+        <input type="text" id="token" value="{{ $account->token }}" style="padding:0; margin-right:10px; width:300px; border:none;" readonly>
+        <button id="btnCopyToClipboard" rel="tooltip" title="{{ trans('misc.copy_to_clipboard') }}" class="btn btn-sm btn-info"><i class="fa fa-clipboard" aria-hidden="true"></i></button>
     </dd>
 </dl>
 
 @if ( $account->users->count() )
 <h3 class="page-header">{{ trans('accounts.linked_users') }}: {{ $account->users->count() }}</h3>
-<table class="table table-striped table-condensed">
+<table class="table table-striped table-sm">
     <thead>
         <tr>
             <th>{{ trans('misc.id') }}</th>
             <th>{{ trans('misc.name') }}</th>
-            <th class="text-right">{{ trans('misc.action') }}</th>
+            <th class="text-end">{{ trans('misc.action') }}</th>
         </tr>
     </thead>
     <tbody>
@@ -53,8 +55,8 @@
     <tr>
         <td>{{ $user->id }}</td>
         <td>{{ $user->first_name }} {{ $user->last_name }}</td>
-        <td class="text-right">
-            {!! link_to_route('admin.users.show', trans('misc.button.details'), $user->id, ['class' => 'btn btn-info btn-xs']) !!}
+        <td class="text-end">
+            <a href="{{ route('admin.users.show', $user->id) }}" class="btn btn-info btn-sm">{{ trans('misc.button.details') }}</a>
         </td>
     </tr>
     @endforeach
@@ -75,19 +77,10 @@
                 try {
                     // copy text
                     document.execCommand('copy');
-                    inp.blur();
+                } catch (err) {
+                    // ignore
                 }
-                catch (err) {
-                    alert('{!! trans('please_press_ctrl_cmd_to_copy') !!}');
-                    return false;
-                }
-                var tooltip = $('[rel="tooltip"]');
-                tooltip.tooltip('show');
-
-                setTimeout( function() {
-                    tooltip.tooltip('destroy');
-                }, 3000);
             }
         });
     </script>
-@stop
+@endsection

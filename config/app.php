@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\Facade;
+
 return [
     /*
    |--------------------------------------------------------------------------
@@ -14,7 +16,7 @@ return [
     'env' => env('APP_ENV', 'production'),
 
     'name'    => 'AbuseIO',
-    'version' => '4.3.0',
+    'version' => '5.0.0',
 
     /*
     |--------------------------------------------------------------------------
@@ -189,8 +191,6 @@ return [
         /*
          * Some plugin Service Providers ...
          */
-        Wpb\String_Blade_Compiler\StringBladeServiceProvider::class,
-        Collective\Html\HtmlServiceProvider::class,
 
         /*
          * Package Service Providers...
@@ -215,7 +215,7 @@ return [
         /*
          * Developer Providers ...
          */
-        Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class,
+        //Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class,
 
     ],
 
@@ -230,7 +230,7 @@ return [
     |
     */
 
-    'aliases' => [
+    'aliases' => Facade::defaultAliases()->merge([
 
         'App'          => Illuminate\Support\Facades\App::class,
         'Arr'          => Illuminate\Support\Arr::class,
@@ -268,10 +268,7 @@ return [
         'URL'          => Illuminate\Support\Facades\URL::class,
         'Validator'    => Illuminate\Support\Facades\Validator::class,
         'View'         => Illuminate\Support\Facades\View::class,
-        'Form'         => Collective\Html\FormFacade::class,
-        'Html'         => Collective\Html\HtmlFacade::class,
-        'Uuid'         => Webpatser\Uuid\Uuid::class,
         'Carbon'       => Carbon\Carbon::class,
-    ],
+    ])->toArray(),
 
 ];

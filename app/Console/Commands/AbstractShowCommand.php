@@ -13,6 +13,7 @@ use Symfony\Component\Console\Input\InputOption;
 abstract class AbstractShowCommand extends Command
 {
     use ShowHelpWhenRunTimeExceptionOccurs;
+    use ExitCodeHooks;
 
     /**
      * Configure the console command.
@@ -37,9 +38,9 @@ abstract class AbstractShowCommand extends Command
     /**
      * Execute the console command.
      *
-     * @return bool
+     * @return int
      */
-    final public function handle()
+    final public function handle(): int
     {
         $object = $this
             ->getCollectionWithArguments()
@@ -49,6 +50,8 @@ abstract class AbstractShowCommand extends Command
             $this->error(
                 sprintf('No matching %s was found.', $this->getAsNoun())
             );
+
+            return $this->getNotFoundExitCode();
         } elseif ($this->option('json')) {
             echo $object->toJson();
         } else {
@@ -58,13 +61,13 @@ abstract class AbstractShowCommand extends Command
             );
         }
 
-        return true;
+        return $this->getSuccessExitCode();
     }
 
     /**
      * @return string
      */
-    final public function getName()
+    final public function getName(): ?string
     {
         return sprintf('%s:%s', $this->getAsNoun(), $this->getCommandName());
     }
@@ -86,7 +89,7 @@ abstract class AbstractShowCommand extends Command
     /**
      * @return string
      */
-    final public function getDescription()
+    final public function getDescription(): string
     {
         if (!empty($this->commandDescription)) {
             return $this->commandDescription;
@@ -129,35 +132,39 @@ abstract class AbstractShowCommand extends Command
     abstract protected function defineInput();
 
     /**
-     * @param $model
+     * @param $object
      *
      * @return array
      */
-    protected function transformObjectToTableBody($model)
+    protected function transformObjectToTableBody($object)
     {
-        $result = [];
-        foreach ($model->getAttributes() as $key => $value) {
-            $heading = ucfirst(str_replace('_', ' ', $key));
-            $result[] = [$heading, $value];
+        $rows = [];
+        $fields = $this->getFields();
+        foreach ($fields as $field) {
+            if (method_exists($object, 'getAttribute')) {
+                $value = $object->getAttribute($field);
+            } else {
+                $value = isset($object->$field) ? $object->$field : null;
+            }
+            if (is_object($value)) {
+                if (method_exists($value, '__toString')) {
+                    $value = (string) $value;
+                } elseif (property_exists($value, 'name')) {
+                    $value = $value->name;
+                } else {
+                    $value = json_encode($value);
+                }
+            }
+            $heading = ucfirst(str_replace('_', ' ', $field));
+            $rows[] = [$heading, $value];
         }
 
-        return $result;
+        return $rows;
     }
 
-    /**
-     * @param $resultSet
-     * @param $property
-     *
-     * @return mixed
-     */
-    protected function hideProperty($resultSet, $property)
+    // Not-found in show context should still be a successful exit
+    protected function getNotFoundExitCode(): int
     {
-        foreach ($resultSet as $key => $result) {
-            if ($result[0] === $property) {
-                unset($resultSet[$key]);
-            }
-        }
-
-        return $resultSet;
+        return $this->getSuccessExitCode();
     }
 }

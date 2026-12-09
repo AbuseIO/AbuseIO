@@ -1,3 +1,10 @@
+## Version 5.0 is DEV and NOT working !
+
+TODO
+- fix dependancy error for abuseio/hook-delegate (FOR NOW REMOVED)
+
+- kruisdraad/phpmailer (might need update)
+
 ## AbuseIO - Abusemanagement tools
 
 [![StyleCI](https://styleci.io/repos/31737623/shield?style=flat&branch=4.0)](https://styleci.io/repos/31737623?branch=4.0)

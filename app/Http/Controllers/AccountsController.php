@@ -33,13 +33,12 @@ class AccountsController extends Controller
         $this->apiInit($fractal, $request);
 
         // is the logged in account allowed to execute an action on the account
-        $this->middleware(
-            'checkaccount:Account',
-            ['except' => ['search', 'index', 'create', 'store', 'export', 'logo', 'apiIndex', 'apiStore', 'apiShow', 'apiUpdate', 'apiDestroy']]
-        );
+        $this->middleware(\AbuseIO\Http\Middleware\CheckAccount::class.':Account', [
+            'except' => ['search', 'index', 'create', 'store', 'export', 'logo', 'apiIndex', 'apiStore', 'apiShow', 'apiUpdate', 'apiDestroy'],
+        ]);
 
         // method that only may be executed by the systemaccount
-        $this->middleware('checksystemaccount', ['only' => ['create', 'store']]);
+        $this->middleware(\AbuseIO\Http\Middleware\CheckSystemAccount::class, ['only' => ['create', 'store']]);
     }
 
     /**
@@ -89,44 +88,28 @@ class AccountsController extends Controller
             ->addColumn(
                 'actions',
                 function ($account) {
-                    $actions = \Form::open(
-                        [
-                            'route' => [
-                                'admin.accounts.destroy',
-                                $account->id,
-                            ],
-                            'method' => 'DELETE',
-                            'class'  => 'form-inline',
-                        ]
-                    );
+                    $deleteAction = route('admin.accounts.destroy', ['accounts' => $account->id]);
+                    $actions = '<form method="POST" action="'.$deleteAction.'" class="form-inline">'.csrf_field().method_field('DELETE');
                     $actions .= ' <a href="accounts/'.$account->id.
-                        '" class="btn btn-xs btn-primary"><span class="glyphicon glyphicon-eye-open"></span> '.
+                        '" class="btn btn-sm btn-primary"><i class="fa fa-eye"></i> '.
                         trans('misc.button.show').'</a> ';
-                    $actions .= ' <a href="accounts/'.$account->id.
-                        '/edit" class="btn btn-xs btn-primary"><span class="glyphicon glyphicon-edit"></span> '.
+                    $actions .= ' <a href="'.route('admin.accounts.edit', ['accounts' => $account->id]).
+                        '" class="btn btn-sm btn-primary"><i class="fa fa-pencil"></i> '.
                         trans('misc.button.edit').'</a> ';
                     if ($account->disabled) {
-                        $actions .= ' <a href="accounts/'.$account->id.
-                            '/enable'.
-                            '" class="btn btn-xs btn-success"><span class="glyphicon glyphicon-ok-circle"></span> '.
+                        $actions .= ' <a href="'.route('admin.accounts.enable', ['accounts' => $account->id]).
+                            '" class="btn btn-sm btn-success"><i class="fa fa-check-circle"></i> '.
                             trans('misc.button.enable')
                             .'</a> ';
                     } else {
-                        $actions .= ' <a href="accounts/'.$account->id.
-                            '/disable'.
-                            '" class="btn btn-xs btn-warning"><span class="glyphicon glyphicon-ban-circle"></span> '.
+                        $actions .= ' <a href="'.route('admin.accounts.disable', ['accounts' => $account->id]).
+                            '" class="btn btn-sm btn-warning"><i class="fa fa-ban"></i> '.
                             trans('misc.button.disable')
                             .'</a> ';
                     }
-                    $actions .= \Form::button(
-                        '<i class="glyphicon glyphicon-remove"></i> '
-                        .trans('misc.button.delete'),
-                        [
-                            'type'  => 'submit',
-                            'class' => 'btn btn-danger btn-xs',
-                        ]
-                    );
-                    $actions .= \Form::close();
+                    $actions .= '<button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> '
+                        .trans('misc.button.delete').'</button>';
+                    $actions .= '</form>';
 
                     return $actions;
                 }

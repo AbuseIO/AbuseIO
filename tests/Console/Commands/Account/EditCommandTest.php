@@ -19,14 +19,13 @@ class EditCommandTest extends TestCase
 
     private function initDB()
     {
-        $this->account = factory(Account::class)->create();
+        $this->account = Account::factory()->create();
     }
 
     public function testWithoutId()
     {
-        ob_start();
         Artisan::call('account:edit');
-        $output = ob_get_clean();
+        $output = Artisan::output();
         $this->assertStringContainsString('Edit a account', $output);
     }
 
@@ -38,7 +37,7 @@ class EditCommandTest extends TestCase
                 'id' => '10000',
             ]
         );
-        $this->assertEquals($exitCode, 0);
+        $this->assertEquals($exitCode, 1);
         $this->assertStringContainsString('Unable to find account with this criteria', Artisan::output());
     }
 
@@ -51,7 +50,7 @@ class EditCommandTest extends TestCase
                 '--brand_id' => '1000',
             ]
         );
-        $this->assertEquals($exitCode, 0);
+        $this->assertEquals($exitCode, 1);
         $this->assertStringContainsString('Unable to find brand with this criteria', Artisan::output());
     }
 
