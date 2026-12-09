@@ -60,7 +60,7 @@
 		"abuseio/parser-spamexperts": "5.0.*",
 		"abuseio/parser-webiron": "5.0.*",
 		"composer/class-map-generator": "1.6.*",
-		"guzzlehttp/guzzle": "7.10.*",
+		"guzzlehttp/guzzle": "^7.15.2",
 		"illuminated/helper-functions": "^12.0",
 		"jeremykendall/php-domain-parser": "6.4.*",
 		"abuseio/singleton": "^2.0",
