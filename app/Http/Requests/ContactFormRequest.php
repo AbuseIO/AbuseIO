@@ -46,8 +46,7 @@ class ContactFormRequest extends Request
             case 'POST':
                 return Contact::createRules();
             case 'PUT':
-                // Treat PUT the same as PATCH for API update endpoints
-                return Contact::updateRules($this);
+                //Continue to PATCH, dont break
             case 'PATCH':
                 return Contact::updateRules($this);
             default:

@@ -111,7 +111,7 @@
                 @if ( !$ticket->events->count() )
                     {{ trans('ash.technical.collectError') }}
                 @else
-                    <table class="table table-striped table-sm">
+                    <table class="table table-striped table-condensed" style="display:block;overflow-y:scroll">
                         <thead>
                         <tr>
                             <th>{{ trans('ash.technical.timestamp') }}</th>
@@ -245,3 +245,4 @@
     </script>
 </body>
 </html>
+

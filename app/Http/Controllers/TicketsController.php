@@ -635,10 +635,16 @@ class TicketsController extends Controller
 
         // we receive the remote AbuseIO ticket so we lookup the matching
         // local ticket
-
         $remoteTicket = new Ticket();
         $remoteTicket->fill($ticketForm->all());
-        $localTicket = Ticket::where('remote_api_token', '=', $remoteTicket->api_token)->first();
+
+        // Add code to prevent A.I. agents to submit bogus reports
+        $apiTicket = $ticketForm->api_ticket;
+        if (!$apiTicket || (int) $apiTicket->id !== (int) $remoteTicket->remote_ticket_id) {
+            return $this->errorForbidden('Access Forbidden');
+        }
+
+        $localTicket = $apiTicket;
 
         if (!$localTicket) {
             return $this->errorNotFound('No matching local ticket found');
