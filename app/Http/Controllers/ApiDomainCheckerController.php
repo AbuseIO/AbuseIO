@@ -4,6 +4,7 @@ namespace AbuseIO\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Sabre\Uri;
+use Validator;
 
 class ApiDomainCheckerController extends Controller
 {
@@ -40,7 +41,16 @@ class ApiDomainCheckerController extends Controller
             return $this->fail('url must be http(s)');
         }
 
-        $url = Uri\normalize(Uri\resolve($input, '/api/getversioninfo/'));
+        try {
+            $parts = Uri\parse($input);
+            if (!in_array(strtolower((string) $parts['scheme']), ['http', 'https'], true)
+                || empty($parts['host'])) {
+                return $this->fail('url must be http(s)');
+            }
+            $url = Uri\normalize(Uri\resolve($input, '/api/getversioninfo/'));
+        } catch (Uri\InvalidUriException $e) {
+            return $this->fail('invalid url');
+        }
 
         $context = stream_context_create([
             'http' => [
