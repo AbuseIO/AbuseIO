@@ -46,7 +46,7 @@ class ContactFormRequest extends Request
             case 'POST':
                 return Contact::createRules();
             case 'PUT':
-                break;
+                //Continue to PATCH, dont break
             case 'PATCH':
                 return Contact::updateRules($this);
             default:
