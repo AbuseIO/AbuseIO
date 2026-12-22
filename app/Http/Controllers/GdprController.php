@@ -34,7 +34,9 @@ class GdprController extends Controller
     public function anonymize(Contact $contact)
     {
         try {
-            $this->anonymizeData($contact->email);
+            $account = $this->auth_user->account;
+            $this->anonymizeData($contact->email, $account->isSystemAccount() ? null : $account->id);
+
             $message = 'Contact successfully anonymized.';
         } catch (\Exception $e) {
             $message = 'There was a problem anonymizing the contact. (Error: '.$e->getMessage().')';
@@ -70,11 +72,14 @@ class GdprController extends Controller
      *
      * @param $email
      */
-    protected function anonymizeData($email)
+    protected function anonymizeData($email, $accountId = null)
     {
         $randomness = sprintf('%d', time());
 
-        $contacts = Contact::withTrashed()->where('email', '=', $email)->get();
+        $contacts = Contact::withTrashed()->where('email', '=', $email)
+            ->when($accountId, function ($query) use ($accountId) {
+                $query->where('account_id', '=', $accountId);
+            })->get();
         $tickets = Ticket::withTrashed()->where('ip_contact_email', '=', $email)->get();
         $tickets = $tickets->merge(Ticket::withTrashed()->where('domain_contact_email', '=', $email)->get());
 
