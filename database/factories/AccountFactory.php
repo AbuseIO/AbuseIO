@@ -14,7 +14,7 @@ class AccountFactory extends Factory
         return [
             'name'          => $this->faker->name(),
             'description'   => $this->faker->sentence(rand(6, 10)),
-            'disabled'      => $this->faker->boolean(),
+            'disabled'      => false,
             'token'         => generateApiToken(),
             'systemaccount' => 0,
             'brand_id'      => 1,

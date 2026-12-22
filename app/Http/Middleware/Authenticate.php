@@ -28,6 +28,15 @@ class Authenticate
             }
         }
 
+        // end sessions of users or accounts that were disabled after login
+        $user = Auth::user();
+        $messages = [];
+        if ($user->id !== 1 && ($user->disabled || !$user->mayLogin($messages))) {
+            Auth::logout();
+
+            return redirect()->route('login');
+        }
+
         return $next($request);
     }
 }

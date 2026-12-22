@@ -279,6 +279,11 @@ class TicketsController extends Controller
                     return $this->errorWrongArgs('Criteria field is missing');
                 }
 
+                // tenants may not search on secret tokens
+                if (!$api_account->isSystemAccount() && stripos($c->column, 'token') !== false) {
+                    return $this->errorWrongArgs('Column not allowed');
+                }
+
                 // no operator, set it to 'equals'
                 $c->operator = isset($c->operator) ? $c->operator : '=';
 
@@ -349,6 +354,13 @@ class TicketsController extends Controller
 
                 return $success;
             });
+        }
+
+        if (!$api_account->isSystemAccount()
+            && isset($query->orderby)
+            && stripos($query->orderby, 'token') !== false
+        ) {
+            return $this->errorWrongArgs('Column not allowed');
         }
 
         // order the results
@@ -510,6 +522,11 @@ class TicketsController extends Controller
      */
     public function apiStore(TicketFormRequest $ticketForm)
     {
+        // like in the web interface, only the system account creates tickets
+        if (!$this->api_account->isSystemAccount()) {
+            return $this->errorForbidden('Access Forbidden');
+        }
+
         $ticket = Ticket::make($ticketForm->all());
 
         if (!$this->isAllowedForApiAccount($ticket)) {
@@ -579,7 +596,13 @@ class TicketsController extends Controller
         // local ticket
         $remoteTicket = new Ticket();
         $remoteTicket->fill($ticketForm->all());
-        $localTicket = Ticket::where('remote_api_token', '=', $remoteTicket->api_token)->first();
+        // an empty token would match any ticket without a remote token
+        $token = $remoteTicket->api_token;
+        if (!is_string($token) || $token === '') {
+            return $this->errorForbidden('Access Forbidden');
+        }
+
+        $localTicket = Ticket::where('remote_api_token', '=', $token)->first();
 
         if (!$localTicket) {
             return $this->errorNotFound('No matching local ticket found');
@@ -712,7 +735,12 @@ class TicketsController extends Controller
             return $this->errorNotFound();
         }
 
-        $ticket->update($ticketForm->all());
+        // tenants may only change the status, not owners, contacts or tokens
+        $data = $this->api_account->isSystemAccount()
+            ? $ticketForm->all()
+            : $ticketForm->only(['status_id', 'contact_status_id']);
+
+        $ticket->update($data);
 
         return $this->respondWithItem($ticket, new TicketTransformer());
     }

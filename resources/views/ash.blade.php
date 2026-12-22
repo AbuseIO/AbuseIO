@@ -161,7 +161,7 @@
             </div>
 
             <div id="whatsthis" class="tab-pane fade">
-                {!! trans('classifications.' . $ticket->class_id . '.description') !!}
+                {!! trans()->has('classifications.' . $ticket->class_id . '.description') ? trans('classifications.' . $ticket->class_id . '.description') : '' !!}
             </div>
 
             <div id="resolved" class="tab-pane fade">

@@ -18,6 +18,9 @@ class AnalyticsController extends Controller
     public function __construct()
     {
         parent::__construct();
+
+        // the statistics cover all accounts
+        $this->middleware(\AbuseIO\Http\Middleware\CheckSystemAccount::class);
     }
 
     /**

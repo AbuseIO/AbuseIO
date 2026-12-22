@@ -18,7 +18,7 @@ class UserFactory extends Factory
             'password'   => $this->faker->password(6),
             'account_id' => 1,
             'locale'     => 'en',
-            'disabled'   => $this->faker->boolean(),
+            'disabled'   => false,
         ];
     }
 }

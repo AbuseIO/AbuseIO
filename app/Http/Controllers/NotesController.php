@@ -5,6 +5,7 @@ namespace AbuseIO\Http\Controllers;
 use AbuseIO\Http\Requests\NoteFormRequest;
 use AbuseIO\Jobs\Notification;
 use AbuseIO\Models\Note;
+use AbuseIO\Models\Ticket;
 use AbuseIO\Traits\Api;
 use AbuseIO\Transformers\NoteTransformer;
 use Illuminate\Http\Request;
@@ -60,6 +61,13 @@ class NotesController extends Controller
      */
     public function store(NoteFormRequest $noteForm)
     {
+        $account = $this->auth_user->account;
+        if (!$account->isSystemAccount()
+            && !Ticket::checkAccountAccess($noteForm->ticket_id, $account)
+        ) {
+            abort(403);
+        }
+
         Note::create($noteForm->all());
         $this->sendNotification($noteForm);
 

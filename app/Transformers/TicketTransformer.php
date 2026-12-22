@@ -28,6 +28,12 @@ class TicketTransformer extends TransformerAbstract
             $notes[] = (new NoteTransformer())->transform($note);
         }
 
+        // secret tokens are only shown to the side they belong to
+        $account = request()->api_account;
+        $system = $account && $account->isSystemAccount();
+        $ipSide = $system || ($account && (int) $ticket->ip_contact_account_id === (int) $account->id);
+        $domainSide = $system || ($account && (int) $ticket->domain_contact_account_id === (int) $account->id);
+
         return [
             'id'                            => (int) $ticket->id,
             'ip'                            => (string) $ticket->ip,
@@ -54,10 +60,10 @@ class TicketTransformer extends TransformerAbstract
             'last_notify_timestamp'         => (int) $ticket->last_notify_timestamp,
             'event_count'                   => (int) $ticket->event_count,
             'note_count'                    => (int) $ticket->note_count,
-            'ash_token_ip'                  => (string) $ticket->ash_token_ip,
-            'ash_token_domain'              => (string) $ticket->ash_token_domain,
-            'remote_api_token'              => (string) $ticket->remote_api_token,
-            'api_token'                     => (string) $ticket->api_token,
+            'ash_token_ip'                  => $ipSide ? (string) $ticket->ash_token_ip : '',
+            'ash_token_domain'              => $domainSide ? (string) $ticket->ash_token_domain : '',
+            'remote_api_token'              => $system ? (string) $ticket->remote_api_token : '',
+            'api_token'                     => $system ? (string) $ticket->api_token : '',
             'remote_api_url'                => (string) $ticket->remote_api_url,
             'remote_ticket_id'              => (string) $ticket->remote_ticket_id,
             'remote_ash_link'               => (string) $ticket->remote_ash_link,

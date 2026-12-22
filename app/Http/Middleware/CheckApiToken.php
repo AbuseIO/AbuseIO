@@ -35,6 +35,10 @@ class CheckApiToken
             return $this->errorUnauthorized('Unauthorized token');
         }
 
+        if ($api_account && !$api_account->isSystemAccount() && $api_account->disabled) {
+            return $this->errorForbidden('Account is disabled');
+        }
+
         $request->merge([
             'api_account' => $api_account,
             'api_ticket'  => $api_ticket,

@@ -43,7 +43,14 @@ class LoginController extends Controller
 
         $remember = $request->filled('remember');
 
-        if (Auth::attempt($credentials, $remember)) {
+        // refuse disabled users and accounts (user 1 is never locked out)
+        $allowed = function ($user) {
+            $messages = [];
+
+            return $user->id === 1 || (!$user->disabled && $user->mayLogin($messages));
+        };
+
+        if (Auth::attemptWhen($credentials, $allowed, $remember)) {
             $request->session()->regenerate();
 
             return redirect()->intended($this->redirectTo);
