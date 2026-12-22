@@ -4,7 +4,7 @@
 <script>
     var searchroute = '{!! route('admin.tickets.search') !!}';
     var locale = '{{ asset("/i18n/$auth_user->locale.json") }}';
-    var user_options = jQuery.parseJSON('{!! $user_options !!}');
+    var user_options = {{ \Illuminate\Support\Js::from(json_decode($user_options)) }};
 </script>
 <script src="{{ asset('/js/tickets.index.js') }}"></script>
 @stop
