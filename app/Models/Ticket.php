@@ -401,23 +401,23 @@ class Ticket extends Model
      *
      * @return mixed
      */
-    public function anonymize($email, $randomness)
+    public function anonymize($email, $randomness, $accountId = null
     {
         // retrieve settings
         $entropy = Config::get('app.key').$randomness;
         $anonymize_domain = Config::get('main.gdpr_anonymize_domain');
 
         // hash personal data and save it
-        // ip contact data
-        if ($this->ip_contact_email == $email) {
+	// ip contact data
+        if ($this->ip_contact_email == $email && (!$accountId || $this->ip_contact_account_id == $accountId)) {
             $this->ip_contact_email = md5($entropy.$this->ip_contact_email).'@'.$anonymize_domain;
             $this->ip_contact_reference = md5($entropy.$this->ip_contact_reference);
             $this->ip_contact_name = md5($entropy.$this->ip_contact_name);
             $this->ip_contact_api_host = '';
         }
 
-        // domain contact data
-        if ($this->domain_contact_email == $email) {
+	// domain contact data
+	if ($this->domain_contact_email == $email && (!$accountId || $this->ip_contact_account_id == $accountId)) {
             $this->domain_contact_email = md5($entropy.$this->domain_contact_email).'@'.$anonymize_domain;
             $this->domain_contact_reference = md5($entropy.$this->domain_contact_reference);
             $this->domain_contact_name = md5($entropy.$this->domain_contact_name);

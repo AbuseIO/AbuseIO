@@ -261,6 +261,11 @@ class UsersController extends Controller
     {
         $userData = $userForm->all();
 
+        // tenants may not move users to another account
+        if (!$this->auth_user->account->isSystemAccount()) {
+            $userData['account_id'] = $user->account_id;
+        }
+
         // massage data
         if (gettype($userData['disabled']) == 'string') {
             $userData['disabled'] = ($userData['disabled'] == 'true');
@@ -274,11 +279,13 @@ class UsersController extends Controller
         $user->update($userData);
 
         // link the roles to the user
-        $roles = $userForm->get('roles');
-        if ($roles == null) {
-            $roles = [];
+        // only admins may change roles
+        if ($this->auth_user->hasRole('admin')) {
+            $user->roles()->sync($userForm->get('roles') ?? []);
+        } else {
+            return Redirect::route('admin.users.show', $user->id)
+                ->with('message', 'You do not have the required permissions for this change.');
         }
-        $user->roles()->sync($roles);
 
         return Redirect::route('admin.users.show', $user->id)
             ->with('message', 'User has been updated.');

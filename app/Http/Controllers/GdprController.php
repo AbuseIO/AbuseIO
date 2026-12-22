@@ -21,7 +21,7 @@ class GdprController extends Controller
         parent::__construct();
 
         // initialize the api
-        $this->apiInit($fractal, $request);
+	$this->middleware(\AbuseIO\Http\Middleware\CheckAccount::class.':Contact', ['only' => ['anonymize']]);
     }
 
     /**
