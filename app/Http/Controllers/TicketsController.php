@@ -791,7 +791,8 @@ class TicketsController extends Controller
             return $this->errorNotFound();
         }
 
-        $updated = $ticket->anonymize($email, $randomness);
+        $account = $this->api_account;
+        $updated = $ticket->anonymize($email, $randomness, $account->isSystemAccount() ? null : $account->id);
 
         return $this->respondWithItem($updated, new TicketTransformer());
     }

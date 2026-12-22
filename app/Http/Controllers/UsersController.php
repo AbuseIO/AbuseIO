@@ -259,6 +259,12 @@ class UsersController extends Controller
      */
     public function update(UserFormRequest $userForm, User $user)
     {
+        // only admins may edit an admin user
+        if (!$this->auth_user->hasRole('admin') && $user->hasRole('admin')) {
+            return Redirect::route('admin.users.show', $user->id)
+                ->with('message', 'You do not have the required permissions for this change.');
+        }
+
         $userData = $userForm->all();
 
         // tenants may not move users to another account
@@ -282,9 +288,6 @@ class UsersController extends Controller
         // only admins may change roles
         if ($this->auth_user->hasRole('admin')) {
             $user->roles()->sync($userForm->get('roles') ?? []);
-        } else {
-            return Redirect::route('admin.users.show', $user->id)
-                ->with('message', 'You do not have the required permissions for this change.');
         }
 
         return Redirect::route('admin.users.show', $user->id)
