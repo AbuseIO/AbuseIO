@@ -87,7 +87,7 @@ class GdprController extends Controller
             $contact->anonymize($randomness);
         }
         foreach ($tickets as $ticket) {
-            $ticket->anonymize($email, $randomness);
+            $ticket->anonymize($email, $randomness, $accountId);
         }
     }
 }
